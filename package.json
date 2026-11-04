@@ -1,0 +1,22 @@
+{
+  "name": "dsh-kingdee-erp",
+  "version": "0.1.0",
+  "description": "DeepSeek Harness plugin for Kingdee K3Cloud WebAPI",
+  "type": "module",
+  "exports": "./index.js",
+  "files": ["index.js", "webapi.js", "cordis.patch.yml"],
+  "dsh": {"bundle": {"patch": "./cordis.patch.yml"}},
+  "repository": "github:seletatech/dsh-kingdee-erp",
+  "license": "MIT",
+  "engines": {"node": ">=24"},
+  "scripts": {"test": "node --test"},
+  "dependencies": {
+    "@deepseek-ai/dsh-tools": "0.2.2-alpha.2"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "4.0.6-alpha.1",
+    "@deepseek-ai/dsh": "0.2.2-alpha.2",
+    "@deepseek-ai/dsh-system-prompt": "0.2.2-alpha.2",
+    "@deepseek-ai/dsh-tool-executor-native": "0.2.2-alpha.2"
+  }
+}
