@@ -1,6 +1,6 @@
 {
   "name": "dsh-kingdee-erp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "DeepSeek Harness plugin for Kingdee K3Cloud WebAPI",
   "type": "module",
   "exports": "./index.js",

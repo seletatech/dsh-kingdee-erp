@@ -16,7 +16,7 @@ export function apply(ctx) {
   if (!enabled.length) return
   const toolName = 'kingdee_webapi'
 
-  function validate({ operation, form_id, operation_code, data_json }) {
+  function validate({ operation, form_id, operation_code, data_json, bom_version }) {
     const custom = operation === 'ExecuteOperation'
     if (custom ? typeof operation_code !== 'string' || !scopedId.test(operation_code) : operation_code !== undefined) {
       throw new Error('An operation code is required only for ExecuteOperation.')
@@ -39,6 +39,16 @@ export function apply(ctx) {
           || (data.TopRowCount !== undefined && data.TopRowCount !== 0)) {
         throw new Error('Limit must be an integer between 1 and 200. Use StartRow to paginate.')
       }
+    }
+    if (bom_version !== undefined) {
+      if (operation !== 'ExecuteBillQuery' || form_id !== 'ENG_BOM' ||
+          typeof bom_version !== 'string' || !/^[A-Za-z0-9_.-]{1,160}$/.test(bom_version) ||
+          Object.keys(data).some(key => !['Limit', 'StartRow'].includes(key))) {
+        throw Error('Use bom_version only for ENG_BOM with Limit and optional StartRow.')
+      }
+      data.FilterString = `FNumber = '${bom_version}'`
+      data.FieldKeys = 'FID,FNumber,FUseOrgId.FNumber,FDocumentStatus,FForbidStatus,FTreeEntity_FEntryId,FMaterialIDChild.FNumber,FChildUnitID.FNumber,FNumerator,FDenominator'
+      data.OrderString = 'FID ASC,FTreeEntity_FEntryId ASC'
     }
     return operation === 'ExecuteBillQuery'
       ? [JSON.stringify({ ...data, FormId: form_id })]
@@ -66,6 +76,7 @@ export function apply(ctx) {
       operation: { type: 'string', enum: enabled, required: true },
       form_id: { type: 'string', required: true },
       operation_code: { type: 'string', description: 'Native operation code for ExecuteOperation only.' },
+      bom_version: { type: 'string', description: '查 BOM 子项和用量时，使用 ExecuteBillQuery、ENG_BOM 和完整 BOM 版本号。data_json 只传 Limit 和可选 StartRow。按组织区分结果，确认适用组织后计算用量。查询失败时核对字段和筛选条件后再判断权限。' },
       data_json: { type: 'string', required: true, description: 'JSON object using Kingdee field names. Pass FormId separately. Queries and reports require Limit (1–200).' },
     },
     output: {

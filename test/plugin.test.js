@@ -32,7 +32,7 @@ test('native DSH queries and approves only explicitly enabled ERP operations', a
     KINGDEE_URL: `http://127.0.0.1:${server.address().port}/K3Cloud`,
     KINGDEE_ACCOUNT: 'fixture', KINGDEE_USER: 'fixture', KINGDEE_APP_ID: 'fixture',
     KINGDEE_APP_SECRET: 'fixture-only',
-    KINGDEE_GRANTS: 'ExecuteBillQuery:SAL_SaleOrder,Save:SAL_SaleOrder,Audit:SAL_SaleOrder,ExecuteOperation:SAL_SaleOrder:Close',
+    KINGDEE_GRANTS: 'ExecuteBillQuery:SAL_SaleOrder,ExecuteBillQuery:ENG_BOM,Save:SAL_SaleOrder,Audit:SAL_SaleOrder,ExecuteOperation:SAL_SaleOrder:Close',
   })) {
     const previous = process.env[key]
     process.env[key] = value
@@ -49,10 +49,10 @@ test('native DSH queries and approves only explicitly enabled ERP operations', a
   const fiber = await ctx.plugin(Plugin)
   t.after(() => fiber.dispose())
   const agent = { session: { header: { cwd: process.cwd() } } }
-  async function run(operation, data, form = 'SAL_SaleOrder', operation_code) {
+  async function run(operation, data, form = 'SAL_SaleOrder', operation_code, bom_version) {
     const result = await ctx.tools.execute({
       calls: [{ type: 'tool-call', id: 'fixture', name: 'kingdee_webapi',
-        arguments: JSON.stringify({ operation, form_id: form, operation_code, data_json: JSON.stringify(data) }) }],
+        arguments: JSON.stringify({ operation, form_id: form, operation_code, bom_version, data_json: JSON.stringify(data) }) }],
       agent,
       signal: new AbortController().signal,
     })
@@ -94,4 +94,12 @@ test('native DSH queries and approves only explicitly enabled ERP operations', a
   assert.equal((await run('ExecuteOperation', close, 'SAL_SaleOrder', 'Close')).isError, false)
   assert.deepEqual(JSON.parse(traffic[4].body.parameters), ['SAL_SaleOrder', 'Close', JSON.stringify(close)])
   assert.deepEqual(traffic.map(x => x.operation), ['LoginByAppSecret', 'ExecuteBillQuery', 'Save', 'Audit', 'ExecuteOperation'])
+  const bom = await run('ExecuteBillQuery', { Limit: 20 }, 'ENG_BOM', undefined, 'MAT-1260_A')
+  assert.equal(bom.isError, false)
+  const sent = JSON.parse(JSON.parse(traffic.at(-1).body.parameters)[0])
+  assert.equal(sent.FilterString, "FNumber = 'MAT-1260_A'")
+  assert.match(sent.FieldKeys, /FMaterialIDChild.FNumber/)
+  assert.doesNotMatch(sent.FieldKeys, /FBillNo|FDate/)
+  assert.equal((await run('ExecuteBillQuery', { Limit: 20 }, 'ENG_BOM', undefined, "A' OR '1")).isError, true)
+
 })

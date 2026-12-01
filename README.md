@@ -15,7 +15,7 @@
 ## 安装
 
 ```sh
-dsh plugin --profile web add github:seletatech/dsh-kingdee-erp#v0.1.0
+dsh plugin --profile web add github:seletatech/dsh-kingdee-erp#v0.1.1
 ```
 
 在启动 DSH 的受控环境中注入以下变量，然后启动 `dsh web`。安装插件和配置凭据可以分开进行。先用独立测试账套和测试 DSH Home。
@@ -37,6 +37,8 @@ dsh plugin --profile web add github:seletatech/dsh-kingdee-erp#v0.1.0
 ```json
 {"operation":"ExecuteBillQuery","form_id":"SAL_SaleOrder","data_json":"{\"FieldKeys\":\"FBillNo,FDate\",\"OrderString\":\"FID ASC\",\"StartRow\":0,\"Limit\":20}"}
 ```
+
+查询已授权的 BOM 时使用 `ExecuteBillQuery:ENG_BOM`，向工具传入 `bom_version` 和 `data_json={"Limit":20}`。插件按 FNumber 精确筛选，返回组织、状态、子项、单位和用量。按组织选择适用版本后再计算用料。
 
 `data_json` 接收原生 JSON 参数。查询和报表每次最多 200 行，通过 `StartRow` 翻页。字段、状态、工作流、操作编码与转换规则以租户的在线 WebAPI 文档为准。结果保留金蝶 JSON，并给出业务成功标记。已授权的写操作仍会触发 DSH 单次审批，审批内容包含实际发送参数。批量操作失败时可能有部分成功，超时也可能已执行。再次调用前先回查金蝶。
 
